@@ -72,7 +72,7 @@ description: >
   formats, and creative image/video manipulation including haldCLUT and LUT-based
   color grading. Use when the user asks about ffmpeg, video processing, image
   manipulation, color grading, CLUTs, or any media conversion task.
-compatibility: Requires ffmpeg installed (tested with ffmpeg 8.x)
+compatibility: Requires ffmpeg installed (tested with ffmpeg 8.1)
 metadata:
   last-validated: "2026-03-25"
   ffmpeg-version: "8.1"
@@ -153,7 +153,7 @@ ffmpeg -h filter=colorspace
 ### references/maintenance.md
 Refresh protocol (run twice yearly or after ffmpeg version upgrades):
 
-1. Run `scripts/refresh-check.sh` — saves output to `~/.cache/ffmpeg-skill-refresh-<date>.txt`
+1. Run `scripts/refresh-check.sh` — saves output to `~/.cache/ffmpeg-skill-refresh-<date>.txt` (script creates `~/.cache` if missing)
 2. Diff against current reference files — look for new filters, changed option names, removed flags
 3. Update `ffmpeg-version` and `last-validated` in `SKILL.md` frontmatter
 4. Update affected `references/*.md` files
