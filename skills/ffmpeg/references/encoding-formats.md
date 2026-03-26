@@ -22,7 +22,7 @@ H.264 is the most compatible codec for web delivery. It's supported by virtually
 
 ### CRF Mode (Recommended for Quality)
 
-Constant Rate Factor (CRF) mode provides quality-based encoding. Range is 0–51, where lower = better quality. Default is 28.
+Constant Rate Factor (CRF) mode provides quality-based encoding. Range is 0–51, where lower = better quality. Default is 23.
 
 ```bash
 ffmpeg -i in.mp4 -c:v libx264 -crf 18 -preset slow -c:a copy out.mp4
@@ -57,7 +57,7 @@ H.265/HEVC offers ~50% better compression than H.264, but has lower device suppo
 
 ### CRF Mode
 
-CRF scale is 0–51 (same as x264), but quality mappings differ.
+CRF scale is 0–51 (same as x264), but quality mappings differ. **x265 default CRF is 28** (vs 23 for x264), which is why x265 CRF 24–28 gives similar visual quality to x264 CRF 18–23.
 
 ```bash
 ffmpeg -i in.mp4 -c:v libx265 -crf 24 -preset slow -c:a copy out.mp4
@@ -81,7 +81,7 @@ ffmpeg -i in.mp4 -c:v libsvtav1 -crf 35 -b:v 0 -c:a copy out.mp4
 **Parameters:**
 - **CRF:** 0–63 (default 0). Range 20–40 is typical for quality work.
 - **`-b:v 0`:** Enable CRF mode; bitrate control is bypassed.
-- **Preset:** -2 (slowest, best quality) to 13 (fastest). Default is -2.
+- **Preset:** 0 (slowest, best quality) to 13 (fastest). FFmpeg default is -2 (SVT-AV1 library default sentinel, roughly equivalent to preset 10 — not the slowest quality preset).
 
 **Quality mapping:**
 - CRF 20–25: High quality
@@ -150,9 +150,10 @@ ffmpeg -i in.mp4 -c:v hevc_videotoolbox -b:v 4M out.mp4
 
 **Notes:**
 - Much faster than software encoding
-- Quality is comparable to `libx264` / `libx265`
+- Quality is generally lower than software encoding at equivalent bitrates — suitable for fast exports and proxies, not for quality-critical masters
 - Limited tuning options (no CRF mode)
 - Use `-b:v` (bitrate) for quality control
+- macOS 13+ supports true CBR via `-constant_bit_rate true`
 
 ---
 
