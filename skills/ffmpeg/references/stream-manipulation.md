@@ -16,7 +16,7 @@ Fast trimming seeks to the nearest keyframe. Use this when exact frame accuracy 
 ffmpeg -i in.mp4 -ss 00:00:10 -to 00:00:30 out.mp4
 ```
 
-Placing `-ss` after `-i` forces frame-accurate trimming by decoding from the beginning, but re-encodes the output. Much slower but gets exact frame boundaries.
+Placing `-ss` after `-i` uses decoder-level seeking — frame-accurate, but requires decoding from the prior keyframe rather than snapping to it. Re-encodes the output, much slower but gets exact frame boundaries.
 
 ### By duration
 
@@ -45,7 +45,8 @@ The concat demuxer is the fastest method—no re-encoding needed. Both files mus
 
 ```bash
 ffmpeg -i part1.mp4 -i part2.mp4 \
-  -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1" output.mp4
+  -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[outv][outa]" \
+  -map "[outv]" -map "[outa]" output.mp4
 ```
 
 The concat filter works with different codecs/formats but requires re-encoding. `n=2` means 2 inputs, `v=1` means 1 video stream per input, `a=1` means 1 audio stream per input.
@@ -158,4 +159,4 @@ ffmpeg -i in.mp4 -vf "setpts=2.0*PTS" -af "atempo=0.5" out.mp4
 - `-vf "setpts=2.0*PTS"` plays video at 0.5x speed (double the duration)
 - `-af "atempo=0.5"` plays audio at 0.5x speed
 
-`atempo` supports 0.5–2.0 range for audio. For slower speeds, use `-af "asetpts=2.0*PTS"` on audio alone and slow video separately.
+`atempo` supports 0.5–100x range.

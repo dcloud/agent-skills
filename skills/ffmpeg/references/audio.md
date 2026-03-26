@@ -99,7 +99,7 @@ ffmpeg -i in1.mp4 -i in2.mp4 \
 ```
 
 - `[0:a][1:a]`: Input audio streams from each file
-- `amix=inputs=2:duration=first`: Mix 2 inputs; `duration=first` stops at the shorter input's end
+- `amix=inputs=2:duration=first`: Mix 2 inputs; `duration=first` matches the duration of the first input; use `shortest` to stop when any input ends
 - `-map 0:v -map "[outa]"`: Preserve video from input 0, use mixed audio as output
 - `-c:v copy`: Don't re-encode video
 
