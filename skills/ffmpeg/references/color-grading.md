@@ -46,7 +46,7 @@ output:
 - The output RGB value at that position determines the **color mapping**.
 - Specifically: for a level-L CLUT, the pixel at position `(x, y)` maps to
   input color `(R, G, B)` where:
-  - `B = (y / L) / L` (most significant)
+  - `B = floor(y / L) / (L - 1)` (most significant)
   - `G = (y mod L) / (L - 1)`
   - `R = x / (L² - 1)`
   (indices are 0-based, values normalized 0.0–1.0)
@@ -144,7 +144,7 @@ ffmpeg -i input.mp4 -vf "lut3d=file=my_look.cube" output.mp4
 ffmpeg -i input.mp4 -vf "lut3d=file=my_look.cube:interp=tetrahedral" output.mp4
 ```
 
-Supported formats: `.cube`, `.3dl`, `.dat`, `.m3d`, `.csp`.
+Supported formats: `.cube`, `.3dl`, `.dat`, `.m3d` (`.csp` CineSpace: compile-dependent, may not be available in all builds).
 
 ### lut3d interpolation modes
 
@@ -259,7 +259,7 @@ ffmpeg -i input.mp4 -vf "colorchannelmixer=rr=0.5:rg=0.3:rb=0.2" output.mp4
 
 Option naming: `{out}{in}` — e.g., `rg` = how much green contributes to red output.
 
-Identity defaults: `rr=1, gg=1, bb=1`, all cross-terms = 0. Range: -2–2.
+Identity defaults: `rr=1, gg=1, bb=1, aa=1`, all cross-terms = 0. Range: -2–2.
 
 ---
 
