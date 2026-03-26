@@ -94,7 +94,8 @@ metadata:
 Built from: `ffmpeg -h filter=haldclut`, `lut3d`, `lut1d`, `lut2`, `colorspace`, `colorbalance`, `curves`, `colorlevels`, `colorchannelmixer` plus `ffmpeg-all` LUT sections.
 
 Covers:
-- haldCLUT: generating identity images, applying `.png` CLUTs, chaining with other filters
+- haldCLUT format & structure: hald level sizes (8, 16, 32, 64), how the 2D PNG encodes a 3D color transform, identity CLUT as baseline, valid pixel format requirements (the contract between any CLUT generator and ffmpeg)
+- haldCLUT application: generating identity images, applying `.png` CLUTs, chaining with other filters, intensity blending
 - 3D LUTs: applying `.cube` files with `lut3d`, intensity control
 - 1D LUTs: `lut1d` for `.cube`/`.m3d` files
 - Color space conversion: `colorspace` filter, yuv/rgb handling
@@ -130,6 +131,7 @@ Covers: `loudnorm`, `volume`, `equalizer`, `highpass`/`lowpass`, `aresample`, mi
 ### references/creative-patterns.md
 Hand-crafted recipes for visual/creative work:
 - haldCLUT workflow end-to-end (generate identity → edit in image editor → apply to video)
+- haldCLUT application from programmatically-generated sources: what ffmpeg requires from any PNG CLUT regardless of how it was generated (pixel format, dimensions, level sizing) — supports experimental workflows where CLUTs are generated or mutated via code
 - Film emulation pipeline (grain + halation + vignette + color grade)
 - Batch processing with shell loops and ffmpeg
 - Glitch effects, datamoshing, interlace simulation
