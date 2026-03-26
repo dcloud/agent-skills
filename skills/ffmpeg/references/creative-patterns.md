@@ -72,7 +72,7 @@ ffmpeg -i in.mp4 -vf "vignette=angle=PI/3:x0=w/2:y0=h/2" out.mp4
 ## Halation (soft red glow around highlights)
 
 ```bash
-# Simulate halation: isolate red channel highlights, blur, screen-blend back
+# Simulate halation: blur and screen-blend the red channel
 ffmpeg -i in.mp4 \
   -filter_complex \
     "[0:v]split[orig][work];
@@ -124,7 +124,7 @@ ffmpeg -i in.mp4 \
 ## Split-Toning
 
 ```bash
-# Teal shadows, orange highlights (using colorbalance — note: rs/gs/bs not ss/ms/hs)
+# Teal shadows, orange highlights (using colorbalance with {channel}{range} format: rs=red shadows, rh=red highlights, gs=green shadows, bm=blue midtones, etc.)
 ffmpeg -i in.mp4 -vf \
   "colorbalance=rs=-0.1:bs=0.1:rh=0.1:bh=-0.1" \
   out.mp4
