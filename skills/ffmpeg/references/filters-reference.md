@@ -14,7 +14,7 @@ Verified against ffmpeg 8.1 (Homebrew, Apple Silicon). Filters are organized by 
 
 ### `eq` — Brightness, contrast, saturation, gamma
 
-**Options:** `brightness` (string expr, default "0.0"), `contrast` (string expr, default "1.0"), `saturation` (string expr, default "1.0"), `gamma` (string expr, default "1.0"), `gamma_r/gamma_g/gamma_b` (per-channel gamma, default "1.0")
+**Options:** `brightness` (string expr, default "0.0"), `contrast` (string expr, default "1.0"), `saturation` (string expr, default "1.0"), `gamma` (string expr, default "1.0"), `gamma_r/gamma_g/gamma_b` (per-channel gamma, default "1.0"), `gamma_weight` (string expr, default "1.0" — reduces gamma effect on highlights)
 
 All options accept expressions and support timeline (`enable=`).
 
@@ -50,7 +50,7 @@ ffmpeg -i in.mp4 -vf "colorbalance=rs=-0.1:bs=0.1:gh=0.05" out.mp4
 
 ### `colorlevels` — Input/output black and white point per channel
 
-**Options:** `rimin/gimin/bimin` (input black point: -1–1, default 0), `rimax/gimax/bimax` (input white point: -1–1, default 1), `romin/gomin/bomin` (output black point: 0–1, default 0), `romax/gomax/bomax` (output white point: 0–1, default 1)
+**Options:** `rimin/gimin/bimin` (input black point: -1–1, default 0), `rimax/gimax/bimax` (input white point: -1–1, default 1), `romin/gomin/bomin` (output black point: 0–1, default 0), `romax/gomax/bomax` (output white point: 0–1, default 1), `preserve` (0=none, 1=lum, 2=max, 3=avg, 4=sum, 5=nrm, 6=pwr — controls color preservation during adjustment)
 
 ```bash
 # Expand contrast: clip bottom 5% and top 5%
@@ -72,7 +72,7 @@ ffmpeg -i in.mp4 -vf "colorchannelmixer=rr=0.299:rg=0.587:rb=0.114:gr=0.299:gg=0
 
 ### `colortemperature` — Adjust color temperature in Kelvin
 
-**Options:** `temperature` (1000–40000 K, default 6500), `mix` (0–1, default 1)
+**Options:** `temperature` (1000–40000 K, default 6500), `mix` (0–1, default 1), `pl` (preserve lightness, float 0–1, default 0)
 
 ```bash
 # Warm the image to 4000K (golden hour feel)
@@ -246,7 +246,7 @@ ffmpeg -i in.mp4 -vf "unsharp=lx=13:ly=13:la=-2" out.mp4
 
 ### `gblur` — Gaussian blur
 
-**Options:** `sigma` (0–1024, default 0.5), `steps` (1–6, default 1), `planes` (bitmask, default 15)
+**Options:** `sigma` (0–1024, default 0.5), `sigmaV` (-1 to 1024, default -1 where -1 means same as sigma — enables asymmetric vertical blur), `steps` (1–6, default 1), `planes` (bitmask, default 15)
 
 ```bash
 ffmpeg -i in.mp4 -vf "gblur=sigma=5" out.mp4
@@ -266,7 +266,7 @@ ffmpeg -i in.mp4 -vf "avgblur=sizeX=10" out.mp4
 
 ### `smartblur` — Blur without affecting edges
 
-**Options:** `lr`/`luma_radius` (0.1–5, default 1), `luma_strength` (-1–1, default 1), `luma_threshold` (-30–30, default 0), `cr`/`chroma_radius`, `chroma_strength`, `chroma_threshold`
+**Options:** `lr`/`luma_radius` (0.1–5, default 1), `luma_strength`/`ls` (-1–1, default 1), `luma_threshold`/`lt` (-30–30, default 0), `cr`/`chroma_radius`, `chroma_strength`, `chroma_threshold`
 
 Strength 1.0 = max blur, -1.0 = max sharpen. Threshold limits effect to smooth regions.
 
