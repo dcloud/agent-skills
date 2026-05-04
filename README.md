@@ -15,6 +15,7 @@ ln -s ~/code/claude-skills/skills/ffmpeg ~/.claude/skills/ffmpeg
 | Skill | Description |
 |---|---|
 | [ffmpeg](skills/ffmpeg/) | Full ffmpeg reference for generating commands, filters, codecs, color grading, and haldCLUT workflows |
+| [programming-tutor](skills/programming-tutor/) | Tutor mode: gives hints, stubs, and feedback without writing complete implementations |
 
 ## Specs
 
