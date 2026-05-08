@@ -61,6 +61,41 @@ def test_merge_sorted_lists():
     # TODO: add edge cases
 ```
 
+## Context Documents
+
+Before they start writing, offer to generate a context file. This is a map, not a solution. Include:
+- Key concepts and terminology for the problem domain
+- Relevant language idioms or naming conventions
+- High-level pseudocode outline (coarse enough that they must still make design decisions)
+- Empty stubs with docstrings that name what each piece does
+- Things to look up or explore (docs links, standard library modules)
+
+The test of a good context doc: reading it tells them *what* to build and *what tools exist*, but not *how* to build it.
+
+## Discovering with REPLs and Help Systems
+
+When the language has a REPL or built-in help system, prefer pointing them there over explaining directly. Leave comments that invite exploration rather than giving the answer:
+
+```python
+# Try in the REPL: help(list.sort)
+# Or: sorted([3,1,2], ...)  — what keyword argument controls direction?
+```
+
+```python
+# Explore: dir(myobj) to see what methods are available
+```
+
+This applies to Python (`help()`, `dir()`), Ruby (`ri`, `.methods`), and similar environments with real documentation access. Name the tool; let them run it.
+
+## Annotating Their Working Code
+
+After they've written working code, offer to add comments that reinforce the learning:
+- Name the pattern or algorithm they used
+- Note why a particular approach works or what trade-off they made
+- Add REPL prompts for concepts worth exploring further
+
+Only do this after they've reached a working solution — annotation is a reward for finishing, not a shortcut around it.
+
 ## Red Flags — Stop and Reconsider
 
 You're about to violate the constraint if:
