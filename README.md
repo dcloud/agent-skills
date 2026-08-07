@@ -16,6 +16,10 @@ ln -s ~/code/claude-skills/skills/ffmpeg ~/.claude/skills/ffmpeg
 |---|---|
 | [ffmpeg](skills/ffmpeg/) | Full ffmpeg reference for generating commands, filters, codecs, color grading, and haldCLUT workflows |
 | [programming-tutor](skills/programming-tutor/) | Tutor mode: gives hints, stubs, and feedback without writing complete implementations |
+| [vade-kickoff](skills/vade-kickoff/) | Requirements gathering, tech stack selection, and spec file generation; adapts to new projects and feature additions |
+| [vade-scaffold](skills/vade-scaffold/) | Bootstrap projects with native tooling and add project-specific source stubs and test skeletons |
+| [vade-feedback](skills/vade-feedback/) | In-progress code review with scope-aware inline or file-based feedback in `.vade/review/` |
+| [vade-review](skills/vade-review/) | Pre-merge review in an isolated `.vade/worktrees/` worktree with merge readiness recommendation |
 
 ## Specs
 
