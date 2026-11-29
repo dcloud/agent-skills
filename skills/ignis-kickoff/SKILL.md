@@ -1,6 +1,6 @@
 ---
 name: ignis-kickoff
-description: Use when the user wants to delegate implementation of a new project or feature to Claude while keeping the work reviewable in small batches of commits; produces a spec, a batched step plan, and a feature worktree. Not for when the human writes the code (that is vade).
+description: Use when the user wants to delegate implementation of a new project or feature to Claude while keeping the work reviewable in small batches of commits; produces a spec, a batched step plan, and a native Claude Code worktree under .claude/worktrees/. Not for when the human writes the code (that is vade).
 ---
 
 # Ignis: Kickoff
@@ -65,9 +65,28 @@ Mark each batch with a mode:
 - **tests-first** (default): human-owned tests exist before implementation
 - **spike**: interfaces are not settled; implement first, write tests after. Use only when the user agrees, and say why in the plan.
 
-Present the plan to the user and iterate until they approve it. Signatures and step boundaries are the user's call.
+Present the plan to the user and iterate until they approve it. Signatures and step boundaries are the user's call. Hold the approved spec and plan in the conversation — they are written to disk inside the worktree in Phase 7, not in the main checkout.
 
-## Phase 5: Write the Spec and Plan
+## Phase 5: Prepare the Main Checkout
+
+Ignis uses Claude Code's native worktrees under `.claude/worktrees/`. Before creating one:
+
+1. **Git repo with a commit.** New project in an empty directory: `git init`, then make an initial commit on `main` (Step 2's `.gitignore` is a good first commit). A worktree cannot branch from a repo with no commits.
+2. **Ignore the worktrees directory.** Ensure the main checkout's `.gitignore` contains `.claude/worktrees/`. If it is missing, show the user the one-line change and commit it on `main` (`chore: ignore .claude/worktrees`) — this is the only commit ignis makes outside the feature branch. If the user prefers not to touch `.gitignore`, add the line to `.git/info/exclude` instead.
+3. **Base branch.** New worktrees branch from the remote's default branch (`worktree.baseRef: "fresh"`), or from local `HEAD` if there is no remote. If local `main` has commits not on `origin/main` (`git rev-list --count origin/main..main`), warn the user that the worktree will not include them, and offer: push first, or continue anyway.
+
+## Phase 6: Enter the Worktree
+
+Use the **EnterWorktree** tool with `name: "ignis-<name>"`. This creates `.claude/worktrees/ignis-<name>/` on branch `worktree-ignis-<name>` and moves the session into it. Every file from here on is written inside the worktree.
+
+Do not use `git worktree add` directly — the native tool handles `.worktreeinclude` (copying gitignored files like `.env`), session tracking, and re-entry.
+
+Tell the user:
+- The worktree path, so they can open it in their editor to write tests
+- **When this session ends, Claude Code asks whether to keep or remove the worktree. Choose Keep.** Remove deletes the branch and all unmerged work, plus `.ignis/progress.md` (gitignored files don't count as work).
+- Later ignis skills, in any session started from the main checkout, re-enter this worktree automatically. `claude --worktree ignis-<name>` also opens it directly.
+
+## Phase 7: Write Spec, Plan, and Bootstrap
 
 `.ignis/project-spec.md` (new project) or `.ignis/features/YYYYMMDD-<name>.md` (feature):
 
@@ -89,7 +108,7 @@ Present the plan to the user and iterate until they approve it. Signatures and s
 
 ```markdown
 # Plan: [name]
-Spec: [path]  ·  Branch: ignis/[name]
+Spec: [path]  ·  Branch: worktree-ignis-[name]
 
 ## B1 — [theme] · tests-first
 ### B1.1 `parse_config(path: str) -> dict`
@@ -103,16 +122,6 @@ Spec: [path]  ·  Branch: ignis/[name]
 ### B2.1 …
 ```
 
-## Phase 6: Branch, Worktree, Bootstrap
-
-Offer the worktree once; default yes:
-
-```bash
-git worktree add ../<repo>-<name> -b ignis/<name>
-```
-
-All later ignis skills run inside this worktree. Tell the user to `cd` there (or open it in their editor) for writing tests.
-
 **New projects only:** identify the stack's canonical bootstrap command (`cargo new`, `uv init`, `zig init`, `go mod init`, `npm create vite@latest`, `mix new`, …). Show it and wait for approval. Never hand-craft what a bootstrap command would create. If it fails, stop and report.
 
 Ensure `.gitignore` contains:
@@ -124,7 +133,7 @@ Ensure `.gitignore` contains:
 
 Do not ignore `.ignis/` itself — the spec and plan are committed so they are reviewable.
 
-Commit the spec, plan, gitignore, and bootstrap output as the branch's first commit:
+Record `git rev-parse HEAD` now as the **branch base** (it goes in progress.md below). Then commit the spec, plan, gitignore, and bootstrap output as the branch's first commit:
 
 ```
 docs: ignis spec and plan for <name>
@@ -137,6 +146,9 @@ Create `.ignis/progress.md`:
 ```markdown
 # Progress: [name]
 Plan: .ignis/plans/[name].md
+Worktree: .claude/worktrees/ignis-[name]  ·  Branch: worktree-ignis-[name]
+Branch base: [sha of the commit the branch started from]
+
 | Batch | Mode | Status | Start | Reviewed head |
 |-------|------|--------|-------|---------------|
 | B1 | tests-first | pending | | |

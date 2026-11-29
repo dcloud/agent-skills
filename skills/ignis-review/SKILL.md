@@ -9,9 +9,23 @@ description: Use in the ignis workflow after a batch is implemented; an independ
 
 A second pair of eyes that did not write the code. Its job is to make the human's walkthrough faster and more focused, not to replace it.
 
+## Step 0: Enter the Ignis Worktree
+
+Ignis work happens only inside the worktree `ignis-kickoff` created under `.claude/worktrees/`. If the session is not already there:
+
+```bash
+git worktree list | rg '\.claude/worktrees/ignis-'
+```
+
+- One match → call the **EnterWorktree** tool with `path` set to it
+- Several → ask the user which feature, then enter that one
+- None → "No ignis worktree found. Run `ignis-kickoff` first." and stop
+
+Never create a new worktree here (no `EnterWorktree` with `name`, no `git worktree add`) — only `ignis-kickoff` does that. Once inside, confirm `git branch --show-current` matches the branch recorded in `.ignis/progress.md`.
+
 ## Step 1: Scope
 
-From the feature worktree, with a clean working tree:
+Inside the ignis worktree (Step 0), with a clean working tree. Reviewer and fixer subagents work in this same worktree — never with `isolation: "worktree"`.
 
 ```bash
 START=<batch start from .ignis/progress.md>

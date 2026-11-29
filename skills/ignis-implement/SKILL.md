@@ -9,13 +9,26 @@ description: Use in the ignis workflow to have Claude implement the current batc
 
 One step, one commit, one purpose. Stop at the end of the batch.
 
-## Step 1: Preconditions
+## Step 0: Enter the Ignis Worktree
 
-From inside the feature worktree:
+Ignis work happens only inside the worktree `ignis-kickoff` created under `.claude/worktrees/`. If the session is not already there:
 
 ```bash
-git branch --show-current     # should be ignis/<name>
-git status --porcelain        # must be clean
+git worktree list | rg '\.claude/worktrees/ignis-'
+```
+
+- One match → call the **EnterWorktree** tool with `path` set to it
+- Several → ask the user which feature, then enter that one
+- None → "No ignis worktree found. Run `ignis-kickoff` first." and stop
+
+Never create a new worktree here (no `EnterWorktree` with `name`, no `git worktree add`) — only `ignis-kickoff` does that. Once inside, confirm `git branch --show-current` matches the branch recorded in `.ignis/progress.md`.
+
+## Step 1: Preconditions
+
+Inside the ignis worktree (Step 0), the working tree must be clean:
+
+```bash
+git status --porcelain
 ```
 
 Read `.ignis/progress.md`, the plan, and the spec. Identify the current batch:
@@ -30,7 +43,7 @@ Spike only: there are no tests yet, so "done" for each step means the plan's don
 
 ## Step 2: Implement Each Step
 
-Work through the batch's steps in plan order. For each step, use a fresh subagent (Agent tool) so each commit is written with only what it needs. Give it:
+Work through the batch's steps in plan order. For each step, use a fresh subagent (Agent tool) so each commit is written with only what it needs. Do **not** give it `isolation: "worktree"` — it must work in this ignis worktree so every commit lands on the one feature branch, in order. Give it:
 
 - The step text from the plan (purpose, files, done-when, requirement IDs)
 - The relevant spec section and signatures

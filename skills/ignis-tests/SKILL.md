@@ -9,6 +9,20 @@ description: Use in the ignis workflow to plan tests for the next batch; propose
 
 The human's tests are the spec the agent builds against. This skill proposes what is worth testing, then gets out of the way.
 
+## Step 0: Enter the Ignis Worktree
+
+Ignis work happens only inside the worktree `ignis-kickoff` created under `.claude/worktrees/`. If the session is not already there:
+
+```bash
+git worktree list | rg '\.claude/worktrees/ignis-'
+```
+
+- One match → call the **EnterWorktree** tool with `path` set to it
+- Several → ask the user which feature, then enter that one
+- None → "No ignis worktree found. Run `ignis-kickoff` first." and stop
+
+Never create a new worktree here (no `EnterWorktree` with `name`, no `git worktree add`) — only `ignis-kickoff` does that. Once inside, confirm `git branch --show-current` matches the branch recorded in `.ignis/progress.md`.
+
 ## Step 1: Locate the Batch
 
 Read `.ignis/progress.md` and the plan. The target is the first batch that is either tests-first with status `pending`, or a spike with status `implemented`. If unclear, ask which batch.

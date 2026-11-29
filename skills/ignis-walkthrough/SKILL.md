@@ -9,9 +9,23 @@ description: Use in the ignis workflow when a batch has been agent-reviewed and 
 
 The human reviews every commit. This skill makes that fast: one commit at a time, focused on what matters, with the evidence at hand.
 
+## Step 0: Enter the Ignis Worktree
+
+Ignis work happens only inside the worktree `ignis-kickoff` created under `.claude/worktrees/`. If the session is not already there:
+
+```bash
+git worktree list | rg '\.claude/worktrees/ignis-'
+```
+
+- One match → call the **EnterWorktree** tool with `path` set to it
+- Several → ask the user which feature, then enter that one
+- None → "No ignis worktree found. Run `ignis-kickoff` first." and stop
+
+Never create a new worktree here (no `EnterWorktree` with `name`, no `git worktree add`) — only `ignis-kickoff` does that. Once inside, confirm `git branch --show-current` matches the branch recorded in `.ignis/progress.md`.
+
 ## Step 1: Orient
 
-From the feature worktree, read `.ignis/progress.md`, the plan, and the latest agent review for the batch.
+Inside the ignis worktree (Step 0), read `.ignis/progress.md`, the plan, and the latest agent review for the batch.
 
 ```bash
 START=<batch start>
@@ -83,12 +97,31 @@ Update progress.md: status `accepted`, record final head.
 
 - **More batches remain** → "B1 accepted. Run `ignis-tests` for B2." (or `ignis-implement` if B2 is a spike)
 - **Last batch** → final summary:
-  - `git log --oneline <branch base>..HEAD` — the full, clean history
+  - `git log --oneline <branch base>..HEAD` — the full, clean history (branch base is in progress.md)
   - `git diff <branch base>..HEAD --stat`
   - Spec success criteria, each marked met / not met with evidence
   - Any ADVISORY items the user chose to defer
 
-Then ask how they want to merge (merge commit, rebase, or open a PR). **Do not merge or push without explicit instruction.** After merge, offer to remove the worktree (`git worktree remove`) — only on a yes.
+## Step 7: Merge and Clean Up (Last Batch Only)
+
+Ask how they want to merge: merge commit, fast-forward/rebase, or push and open a PR. **Do not merge or push without explicit instruction.**
+
+- **Pull request**: push the branch from inside the worktree and open the PR. Leave the worktree in place until the PR merges.
+- **Local merge**: Claude Code blocks git commands aimed at the main checkout while the session is in a worktree, so first call **ExitWorktree** with `action: "keep"`. Then, from the main checkout:
+  ```bash
+  git switch main
+  git merge --no-ff worktree-ignis-<name>     # or: git merge --ff-only, per the user's choice
+  ```
+  If `main` has moved since the branch started, say so before merging; rebasing the branch is the user's call, and a rebase means re-running the tests.
+
+After the merge, offer cleanup — only on a yes:
+
+1. `.ignis/progress.md` and `.ignis/review/` are gitignored and will be deleted with the worktree. Offer to copy the review docs somewhere first.
+2. Remove the worktree and branch:
+   ```bash
+   git worktree remove .claude/worktrees/ignis-<name>
+   git branch -d worktree-ignis-<name>     # -d refuses if not fully merged; never use -D without asking
+   ```
 
 ## Principles
 
