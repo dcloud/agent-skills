@@ -7,7 +7,7 @@ description: Use when the user wants to delegate implementation of a new project
 
 *ignis aurum probat — fire tests gold*
 
-Claude writes the code. The human owns the spec, the tests, and the merge. This skill produces the contract everything else is built and reviewed against.
+Claude writes the code. The human writes the tests and owns the spec and the merge. This skill produces the contract everything else is built and reviewed against.
 
 ## The Ignis Workflow
 
@@ -16,6 +16,22 @@ ignis-kickoff → [ for each batch: ignis-tests → ignis-implement → ignis-re
 ```
 
 Spike batches swap the first two: `ignis-implement → ignis-tests`.
+
+## Who Does What
+
+| | Claude | Human |
+|---|--------|-------|
+| **Spec & plan** (`ignis-kickoff`) | Asks questions, drafts the spec and step plan | Answers, decides, approves |
+| **Tests** (`ignis-tests`) | Temporary placeholder signatures; test scenarios; empty test stubs; gap review | **Writes the test bodies**; keeps/cuts scenarios |
+| **Code** (`ignis-implement`) | **Writes all the real implementation**, one small commit per step | — |
+| **Agent review** (`ignis-review`) | Independent review; fixes blockers as `fixup!` commits | — |
+| **Human review** (`ignis-walkthrough`) | Presents each commit, applies requested changes | Accepts or requests changes, decides on merge |
+
+Claude implements features. Claude does not write tests: it records what is worth testing and leaves empty stubs. Claude never offers to write tests; it writes one only when the human explicitly asks for that specific test.
+
+Suggesting new scenarios is always welcome. Cases discovered during implementation or agent review go on a per-batch discovered-scenarios list (`.ignis/review/<batch>-discovered.md`); the human adds, defers, or cuts each one in `ignis-walkthrough`.
+
+Placeholder signatures written by `ignis-tests` are not the implementation — they exist so the human's tests have something to fail against, and `ignis-implement` replaces them.
 
 ## Detect Mode
 
@@ -152,6 +168,9 @@ Branch base: [sha of the commit the branch started from]
 | Batch | Mode | Status | Start | Reviewed head |
 |-------|------|--------|-------|---------------|
 | B1 | tests-first | pending | | |
+
+## Deferred scenarios
+<!-- discovered scenarios the human deferred in ignis-walkthrough; ignis-tests shows these first -->
 ```
 
 Status values:

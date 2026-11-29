@@ -45,7 +45,7 @@ Read the tech stack from the spec and run:
 | Lint | Configured linter |
 | Build | If applicable |
 | Mutation testing | Only if the spec names a tool. Scope it to the files changed in this batch — full-project runs are slow. Report surviving mutants by file:line. |
-| Protected tests | `git diff "$START"..HEAD -- <protected paths>` must show changes only from the batch's `test:` commits |
+| Tests untouched by implementation | `git log --format='%h %s' "$START"..HEAD -- <test paths>` must list only the batch's `test:` commits — any implementation or fixup commit that adds or changes a test is BLOCKING |
 
 Report anything unconfigured as NOT CONFIGURED; never skip silently. Continue past failures to collect all results.
 
@@ -57,18 +57,19 @@ Use a fresh reviewer subagent (Agent tool) that has not seen the implementation 
 - Logic errors, off-by-one, wrong control flow
 - Security issues (injection, auth bypass, secrets in logs/output)
 - Missing error handling at system boundaries (input, I/O, external APIs)
-- Leftover stubs (`...`, `todo!()`, `NotImplemented`) in a step marked done
+- Leftover placeholder bodies in source code (`...`, `todo!()`, `NotImplemented`) in a step marked done — the implementation is Claude's job and must be complete
 - Commit does something its plan step does not describe (scope creep), or mixes refactor with behavior change
-- Protected tests modified by a non-test commit
+- Tests added or changed by an implementation or fixup commit (only the human writes tests)
 - Surviving mutants on a MUST scenario's code path (the tests don't actually pin the behavior)
 
 **ADVISORY**
 - Design concerns that will compound
-- Behavior the spec requires that no test covers
 - Commit message that doesn't explain why, or misstates what changed
 
 **NOTE**
 - Naming, minor clarity
+
+**DISCOVERED SCENARIOS** — behavior the code has (or the spec requires) that no test covers. These are not findings to fix; append each to `.ignis/review/<batch>-discovered.md` in the same format `ignis-implement` uses, with `found by: review`. Same rules: names the bug it catches, has an anchor, under-propose. Skip any already on the list. Surviving mutants that point at an untested behavior (not a MUST path) belong here too.
 
 Only report findings it is confident about; say "may be missing context" when unsure.
 
@@ -80,7 +81,7 @@ For each BLOCKING finding, have a separate fixer subagent (not the reviewer) mak
 git commit --fixup=<sha>
 ```
 
-Rules for fixes: same as `ignis-implement` (no protected-test edits, stay in scope). If a fix requires a test change or a plan change, do not fix — leave it as BLOCKING for the human.
+Rules for fixes: same as `ignis-implement` (no writing or editing tests, stay in scope). If a fix requires a test change or a plan change, do not fix — leave it as BLOCKING for the human. Missing test coverage goes on the discovered-scenarios list, never as a test Claude writes, and never with an offer to write one.
 
 Re-run tests after fixups. Re-review only the fixup commits. Do not autosquash — the human sees fixups in the walkthrough.
 
@@ -101,7 +102,7 @@ Write `.ignis/review/YYYYMMDD-HHmm-<batch>-agent.md`:
 | Lint | … |
 | Build | … |
 | Mutation | N killed / M survived (list) / NOT CONFIGURED |
-| Protected tests | UNCHANGED / CHANGED (details) |
+| Tests untouched by implementation | YES / NO (commits that touched tests) |
 
 ## Per Commit
 ### abc1234 B1.1 feat(config): parse TOML config…
@@ -111,6 +112,9 @@ Write `.ignis/review/YYYYMMDD-HHmm-<batch>-agent.md`:
 
 ## Unresolved BLOCKING
 - [anything that needs a human decision]
+
+## Discovered Scenarios
+- N total (M from implement, K from review) — see `.ignis/review/<batch>-discovered.md`
 ```
 
 The "Look closely at" line matters most — it is what `ignis-walkthrough` leads with.

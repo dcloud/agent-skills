@@ -59,17 +59,28 @@ Wait for the answer. Do not batch questions across commits.
 - **Change** → record the request; continue to the next commit (changes are applied together in Step 3) unless the change would invalidate later commits, in which case say so and offer to stop
 - **Stop** → save position in progress.md and end; the next run resumes there
 
+### After the Last Commit: Discovered Scenarios
+
+If `.ignis/review/<batch>-discovered.md` has entries, present them now, one line each with where they were found and who found them (implement / review). For each, the human chooses:
+
+- **Add now** → Claude writes an empty test stub (name, scenario comment, not-written marker — same shape as `ignis-tests` Step 4). The human writes the body.
+- **Defer** → moved to the `Deferred scenarios` section of `.ignis/progress.md`; the next batch's `ignis-tests` shows it first
+- **Cut** → removed
+
+Suggest; never offer to write the test body. Claude writes one only if the human explicitly asks for that specific test.
+
 ## Step 3: Apply Requested Changes
 
-If any changes were requested:
+If any changes were requested or discovered scenarios were added:
 
 1. Record the current head as the **reviewed head** in progress.md (`git rev-parse HEAD`)
-2. For each request, a fresh subagent makes the change as `git commit --fixup=<sha>` against the commit it belongs to, following `ignis-implement`'s rules. A request that touches protected tests is made by the human, or by Claude only with the human's explicit go-ahead for that specific test.
-3. Run the tests
+2. **Added scenarios first.** Write the stubs, tell the user where they are, and wait for them to write the bodies. Commit them as `test: B1 discovered scenarios` (`Ignis-Step: B1.tests`) and add them to the batch's protected tests. Run them: a new test that fails means the code is wrong — a fixer subagent fixes it as `git commit --fixup=<sha>` against the step's commit, following `ignis-implement`'s rules, and the fix is walked through in Step 5.
+3. For each change request, a fresh subagent makes the change as `git commit --fixup=<sha>` against the commit it belongs to, following `ignis-implement`'s rules. A request that needs a test written or changed is the human's to make — say which test and why, but do not offer to write it. Claude writes or changes a test only when the human explicitly asks for that specific test.
+4. Run the tests
 
 ## Step 4: Fold Fixups
 
-When every commit in the batch is accepted or changed, fold all fixups (agent and human-requested) into their targets:
+When every commit in the batch is accepted or changed and every discovered scenario is added, deferred, or cut, fold all fixups (agent and human-requested) into their targets:
 
 ```bash
 GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash "$START"
@@ -101,6 +112,7 @@ Update progress.md: status `accepted`, record final head.
   - `git diff <branch base>..HEAD --stat`
   - Spec success criteria, each marked met / not met with evidence
   - Any ADVISORY items the user chose to defer
+  - Any deferred scenarios still open — with no later batch to take them, the human decides: add now (back to Step 3), keep as a note for future work, or cut
 
 ## Step 7: Merge and Clean Up (Last Batch Only)
 

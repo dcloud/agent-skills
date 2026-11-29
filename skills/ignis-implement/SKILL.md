@@ -1,6 +1,6 @@
 ---
 name: ignis-implement
-description: Use in the ignis workflow to have Claude implement the current batch of planned steps in the feature worktree, one small focused commit per step, making the human's tests pass without modifying them, then stop for review
+description: Use in the ignis workflow to have Claude write the real implementation for the current batch of planned steps, one small focused commit per step, making the human-written tests pass without writing or modifying any tests, then stop for review
 ---
 
 # Ignis: Implement
@@ -8,6 +8,8 @@ description: Use in the ignis workflow to have Claude implement the current batc
 *ignis aurum probat — fire tests gold*
 
 One step, one commit, one purpose. Stop at the end of the batch.
+
+This is where Claude writes the real code: replace each placeholder signature from `ignis-tests` with a full implementation that passes the human's tests. Claude writes no tests here — not new ones, not edits, not "just one more" — and never offers to.
 
 ## Step 0: Enter the Ignis Worktree
 
@@ -52,8 +54,8 @@ Work through the batch's steps in plan order. For each step, use a fresh subagen
 - These rules, verbatim:
 
 > - Implement only this step. Touch only the files the plan lists; if another file must change, stop and report why instead of changing it.
-> - Do not modify protected tests. If a protected test seems wrong, stop and report — do not edit it, skip it, or weaken it.
-> - Do not add tests, except where a needed test is plainly missing — then stop and report the gap instead.
+> - Write the full implementation, replacing the placeholder body. Leaving a placeholder, `todo`, or partial body in place is not done.
+> - Never write, add, edit, skip, or weaken tests, test helpers, or fixtures. If a test seems wrong, or a needed test seems missing, stop and report it — the human writes tests.
 > - No refactoring of unrelated code. No speculative features, options, or abstractions beyond the signature.
 > - Run the tests. The step is done when its tests pass and no previously passing test fails.
 > - Keep the diff small (≈200 lines excluding tests). If it is growing past that, stop and report — the step should be split.
@@ -62,7 +64,7 @@ When the subagent finishes, verify in the main session before committing:
 
 ```bash
 git diff --stat
-git diff -- <protected test paths>   # must be empty
+git diff --stat -- <test paths>   # must be empty: no test files added or changed
 <test command>
 ```
 
@@ -92,13 +94,29 @@ Stop and report to the human — do not work around — when:
 
 Offer options: revise the plan step, split it, or have the human adjust the test. Plan changes are committed (`docs: revise plan B1.2 — …`) so they show up in review.
 
+## Discovered Scenarios — Record, Don't Stop
+
+Implementing often reveals a case nobody tested: an edge the code has to handle, an error path that only exists once the code does. That is not a stop condition. Record it and keep going.
+
+Append to `.ignis/review/<batch>-discovered.md` (create it if missing):
+
+```markdown
+- [B1.1 · abc1234 · src/config.py:42] BOM-prefixed file → parses normally — fails if the BOM is treated as a key character (boundary) · found by: implement
+```
+
+Same rules as `ignis-tests` Step 3: every entry names the bug it catches ("fails if …") and has an anchor (requirement, boundary, or named risk). Under-propose — only cases the code actually made you handle or reason about.
+
+Suggesting a scenario is welcome. Writing the test is not: do not write a stub or test, and do not offer to. The human decides on these in `ignis-walkthrough`.
+
+Stop only if the discovery means the spec or plan is wrong (e.g. a requirement can't be met as written) — that is a plan problem, not a missing test.
+
 ## Step 4: End of Batch
 
 After the last step:
 
 - Run the full test suite, linter, and build; report results honestly
 - Update progress.md: status `implemented`
-- Summarize: one line per commit (`git log --oneline <start>..HEAD`)
+- Summarize: one line per commit (`git log --oneline <start>..HEAD`), plus the number of discovered scenarios recorded
 
 Never continue into the next batch. The batch boundary is a review gate.
 
