@@ -20,6 +20,16 @@ ln -s ~/code/claude-skills/skills/ffmpeg ~/.claude/skills/ffmpeg
 | [vade-scaffold](skills/vade-scaffold/) | Bootstrap projects with native tooling and add project-specific source stubs and test skeletons |
 | [vade-feedback](skills/vade-feedback/) | In-progress code review with scope-aware inline or file-based feedback in `.vade/review/` |
 | [vade-review](skills/vade-review/) | Pre-merge review in an isolated `.vade/worktrees/` worktree with merge readiness recommendation |
+| [ignis-kickoff](skills/ignis-kickoff/) | Spec, batched commit-sized step plan, and feature worktree for delegating implementation to Claude |
+| [ignis-tests](skills/ignis-tests/) | Lean, justified test scenarios and stubs; the human writes the tests, then Claude reviews them for gaps |
+| [ignis-implement](skills/ignis-implement/) | Claude implements one batch, one small commit per step, against protected human-written tests |
+| [ignis-review](skills/ignis-review/) | Independent agent review of a batch with checks, optional mutation testing, and `fixup!` commits for blockers |
+| [ignis-walkthrough](skills/ignis-walkthrough/) | Commit-by-commit human review with diffs, autosquash, and `range-diff` after revisions |
+
+### Workflows
+
+- **vade** — the human writes the code; Claude plans, scaffolds, and reviews.
+- **ignis** — Claude writes the code in small reviewable batches; the human owns the spec, the tests, and the merge. Per batch: `ignis-tests → ignis-implement → ignis-review → ignis-walkthrough` (spike batches implement before tests).
 
 ## Specs
 

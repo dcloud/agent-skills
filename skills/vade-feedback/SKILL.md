@@ -1,6 +1,6 @@
 ---
 name: vade-feedback
-description: Use when you want in-progress feedback on code you're writing; pass a file path or file:line range for focused review, or --inline to add REVIEW comments directly in source files
+description: Use when you want in-progress feedback on code you (the human) are writing; pass a file path or file:line range for focused review, or --inline to add REVIEW comments directly in source files
 ---
 
 # Vade: Feedback

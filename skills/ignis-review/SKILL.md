@@ -1,0 +1,115 @@
+---
+name: ignis-review
+description: Use in the ignis workflow after a batch is implemented; an independent reviewer agent checks each commit against the plan, runs tests, lint, and optional mutation testing, and fixes blocking issues as fixup commits before human review
+---
+
+# Ignis: Review (Agent)
+
+*ignis aurum probat — fire tests gold*
+
+A second pair of eyes that did not write the code. Its job is to make the human's walkthrough faster and more focused, not to replace it.
+
+## Step 1: Scope
+
+From the feature worktree, with a clean working tree:
+
+```bash
+START=<batch start from .ignis/progress.md>
+git log --oneline "$START"..HEAD
+git diff "$START"..HEAD --stat
+```
+
+Show the user the commits in scope.
+
+## Step 2: Mechanical Checks
+
+Read the tech stack from the spec and run:
+
+| Check | Notes |
+|-------|-------|
+| Tests | Full suite |
+| Lint | Configured linter |
+| Build | If applicable |
+| Mutation testing | Only if the spec names a tool. Scope it to the files changed in this batch — full-project runs are slow. Report surviving mutants by file:line. |
+| Protected tests | `git diff "$START"..HEAD -- <protected paths>` must show changes only from the batch's `test:` commits |
+
+Report anything unconfigured as NOT CONFIGURED; never skip silently. Continue past failures to collect all results.
+
+## Step 3: Per-Commit Review
+
+Use a fresh reviewer subagent (Agent tool) that has not seen the implementation conversation. Give it the spec, the plan for this batch, the protected test list, and the commit range. For each commit (`git show <sha>`), it checks:
+
+**BLOCKING**
+- Logic errors, off-by-one, wrong control flow
+- Security issues (injection, auth bypass, secrets in logs/output)
+- Missing error handling at system boundaries (input, I/O, external APIs)
+- Leftover stubs (`...`, `todo!()`, `NotImplemented`) in a step marked done
+- Commit does something its plan step does not describe (scope creep), or mixes refactor with behavior change
+- Protected tests modified by a non-test commit
+- Surviving mutants on a MUST scenario's code path (the tests don't actually pin the behavior)
+
+**ADVISORY**
+- Design concerns that will compound
+- Behavior the spec requires that no test covers
+- Commit message that doesn't explain why, or misstates what changed
+
+**NOTE**
+- Naming, minor clarity
+
+Only report findings it is confident about; say "may be missing context" when unsure.
+
+## Step 4: Fix Blocking Issues as Fixups
+
+For each BLOCKING finding, have a separate fixer subagent (not the reviewer) make the smallest fix, then commit it as a fixup of the commit it corrects:
+
+```bash
+git commit --fixup=<sha>
+```
+
+Rules for fixes: same as `ignis-implement` (no protected-test edits, stay in scope). If a fix requires a test change or a plan change, do not fix — leave it as BLOCKING for the human.
+
+Re-run tests after fixups. Re-review only the fixup commits. Do not autosquash — the human sees fixups in the walkthrough.
+
+ADVISORY and NOTE items are not fixed. They go to the human.
+
+## Step 5: Report
+
+Write `.ignis/review/YYYYMMDD-HHmm-<batch>-agent.md`:
+
+```markdown
+# Agent Review: B1 — [theme]
+*Range: <start>..<head> · N commits · [timestamp]*
+
+## Checks
+| Check | Result |
+|-------|--------|
+| Tests | PASS / FAIL (details) |
+| Lint | … |
+| Build | … |
+| Mutation | N killed / M survived (list) / NOT CONFIGURED |
+| Protected tests | UNCHANGED / CHANGED (details) |
+
+## Per Commit
+### abc1234 B1.1 feat(config): parse TOML config…
+- Fixed: [finding] → fixup def5678
+- ADVISORY: [file:line] …
+- Look closely at: [the one or two places a human should focus]
+
+## Unresolved BLOCKING
+- [anything that needs a human decision]
+```
+
+The "Look closely at" line matters most — it is what `ignis-walkthrough` leads with.
+
+Update progress.md: status `agent-reviewed`.
+
+## Handoff
+
+"Agent review written to `.ignis/review/…`. Run `ignis-walkthrough` to review B1."
+
+## Principles
+
+- Independence: reviewer and implementer are different agents
+- Report honestly; never soften a blocker to keep momentum
+- Fix only what is clearly wrong and in scope; everything else is the human's call
+- Fixups stay visible until the human has seen them

@@ -1,6 +1,6 @@
 ---
 name: vade-review
-description: Use before merging a feature branch to main to check for blocking issues and get a merge readiness verdict
+description: Use in the vade (human-written code) workflow before merging a feature branch to main to check for blocking issues and get a merge readiness verdict
 ---
 
 # Vade: Review (Pre-Merge)

@@ -1,6 +1,6 @@
 ---
 name: vade-scaffold
-description: Use after vade-kickoff when ready to generate project structure for a new project or add stubs for a new feature
+description: Use after vade-kickoff (human-written code workflow) when ready to generate project structure for a new project or add stubs for a new feature
 ---
 
 # Vade: Scaffold

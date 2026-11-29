@@ -1,0 +1,161 @@
+---
+name: ignis-kickoff
+description: Use when the user wants to delegate implementation of a new project or feature to Claude while keeping the work reviewable in small batches of commits; produces a spec, a batched step plan, and a feature worktree. Not for when the human writes the code (that is vade).
+---
+
+# Ignis: Kickoff
+
+*ignis aurum probat — fire tests gold*
+
+Claude writes the code. The human owns the spec, the tests, and the merge. This skill produces the contract everything else is built and reviewed against.
+
+## The Ignis Workflow
+
+```
+ignis-kickoff → [ for each batch: ignis-tests → ignis-implement → ignis-review → ignis-walkthrough ] → merge
+```
+
+Spike batches swap the first two: `ignis-implement → ignis-tests`.
+
+## Detect Mode
+
+```bash
+ls .ignis/project-spec.md 2>/dev/null
+```
+
+- **Not found** → New project mode
+- **Found** → Feature mode: read it, do not re-ask settled decisions, skip to Phase 3
+
+## Phase 1: Requirements (New Project)
+
+Work through these one question at a time. Do not move on until the user confirms.
+
+1. **Goal**: what the software does (one paragraph max)
+2. **Non-goals**: what is explicitly out of scope
+3. **Users/callers**: humans, services, CLI invocations
+4. **Key behaviors**: the 3–5 things it must do — number them `R1`, `R2`, … so tests and commits can reference them
+5. **Constraints**: performance, compatibility, security, deployment
+6. **Success criteria**: how we'll know it's done
+
+## Phase 2: Tech Stack (New Project)
+
+Ask explicitly; never assume. Offer known preferences as suggestions only.
+
+- Language, framework/runtime, dependency philosophy (batteries-included / curated / minimal)
+- Package manager, build system, test runner, linter
+- Mutation testing tool, if any (e.g. `mutmut`, `cargo-mutants`, Stryker) — "none" is a valid answer
+
+## Phase 3: Feature Requirements (Feature Mode)
+
+Goal, affected components, requirements (`R1`…), non-goals, success criteria. Keep it short.
+
+## Phase 4: Step Plan
+
+Break the work into **steps**, grouped into **batches**.
+
+A step is one focused commit:
+- Implements one function, type, or tightly coupled pair — not a module
+- Targets roughly ≤ 200 changed lines (excluding tests)
+- Never mixes refactoring with new behavior; a needed refactor is its own step, ahead of the step that depends on it
+- Has a signature and a done condition specific enough to test against
+
+A batch is 2–4 steps the human will review together. Group steps that share a theme so a review session has a coherent story.
+
+Mark each batch with a mode:
+- **tests-first** (default): human-owned tests exist before implementation
+- **spike**: interfaces are not settled; implement first, write tests after. Use only when the user agrees, and say why in the plan.
+
+Present the plan to the user and iterate until they approve it. Signatures and step boundaries are the user's call.
+
+## Phase 5: Write the Spec and Plan
+
+`.ignis/project-spec.md` (new project) or `.ignis/features/YYYYMMDD-<name>.md` (feature):
+
+```markdown
+# [Name]
+
+## Goal
+## Non-Goals
+## Requirements
+- R1: …
+## Tech Stack            <!-- project spec only -->
+- Language / Framework / Dependency philosophy / Package manager
+- Test runner / Linter / Mutation testing: [tool or "none"]
+## Architecture          <!-- brief: components + data flow -->
+## Success Criteria
+```
+
+`.ignis/plans/<name>.md`:
+
+```markdown
+# Plan: [name]
+Spec: [path]  ·  Branch: ignis/[name]
+
+## B1 — [theme] · tests-first
+### B1.1 `parse_config(path: str) -> dict`
+- Purpose: [one line] (R1)
+- Files: src/config.py
+- Done when: [observable behavior]
+### B1.2 …
+
+## B2 — [theme] · spike
+- Why spike: [reason]
+### B2.1 …
+```
+
+## Phase 6: Branch, Worktree, Bootstrap
+
+Offer the worktree once; default yes:
+
+```bash
+git worktree add ../<repo>-<name> -b ignis/<name>
+```
+
+All later ignis skills run inside this worktree. Tell the user to `cd` there (or open it in their editor) for writing tests.
+
+**New projects only:** identify the stack's canonical bootstrap command (`cargo new`, `uv init`, `zig init`, `go mod init`, `npm create vite@latest`, `mix new`, …). Show it and wait for approval. Never hand-craft what a bootstrap command would create. If it fails, stop and report.
+
+Ensure `.gitignore` contains:
+
+```
+.ignis/review/
+.ignis/progress.md
+```
+
+Do not ignore `.ignis/` itself — the spec and plan are committed so they are reviewable.
+
+Commit the spec, plan, gitignore, and bootstrap output as the branch's first commit:
+
+```
+docs: ignis spec and plan for <name>
+
+Ignis-Step: B0
+```
+
+Create `.ignis/progress.md`:
+
+```markdown
+# Progress: [name]
+Plan: .ignis/plans/[name].md
+| Batch | Mode | Status | Start | Reviewed head |
+|-------|------|--------|-------|---------------|
+| B1 | tests-first | pending | | |
+```
+
+Status values:
+- tests-first: `pending → tests → implementing → implemented → agent-reviewed → in-walkthrough → accepted`
+- spike: `pending → implementing → implemented → tests → agent-reviewed → in-walkthrough → accepted`
+
+`Start` is the commit the batch builds on (HEAD before the batch's first commit). Whichever skill makes the batch's first commit records it.
+
+## Handoff
+
+- Summarize the plan: number of batches, steps, and which are spikes
+- Say: "Run `ignis-tests` to start batch B1" (or `ignis-implement` if B1 is a spike)
+
+## Principles
+
+- The plan is a contract; every later skill checks work against it
+- Small steps beat clever steps — if a step is hard to describe in one line, split it
+- Every tech and scope decision belongs to the user
+- A short, precise spec beats an exhaustive one

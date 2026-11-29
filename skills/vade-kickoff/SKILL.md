@@ -1,6 +1,6 @@
 ---
 name: vade-kickoff
-description: Use when starting a new software project or adding a significant feature to an existing one
+description: Use when starting a new software project or adding a significant feature to an existing one and the human will write the code (to delegate implementation to Claude, use ignis-kickoff)
 ---
 
 # Vade: Kickoff
