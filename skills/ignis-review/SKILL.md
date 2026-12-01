@@ -1,6 +1,6 @@
 ---
 name: ignis-review
-description: Use in the ignis workflow after a batch is implemented; an independent reviewer agent checks each commit against the plan, runs tests, lint, and optional mutation testing, and fixes blocking issues as fixup commits before human review
+description: "Ignis workflow step after a batch is implemented: an independent reviewer agent checks each commit against the plan, runs tests, lint, and optional mutation testing, and fixes blocking issues as fixup commits before human review. Use only where ignis is already in use: ignis was started earlier in this session, or the project has .ignis/progress.md or an ignis worktree under .claude/worktrees/. Never use it to start ignis."
 ---
 
 # Ignis: Review (Agent)
@@ -51,7 +51,7 @@ Report anything unconfigured as NOT CONFIGURED; never skip silently. Continue pa
 
 ## Step 3: Per-Commit Review
 
-Use a fresh reviewer subagent (Agent tool) that has not seen the implementation conversation. Give it the spec, the plan for this batch, the protected test list, and the commit range. For each commit (`git show <sha>`), it checks:
+Use a fresh reviewer subagent (Agent tool) that has not seen the implementation conversation. Give it the spec (its index table, Assumptions, and the details of every requirement this batch's steps name), the plan for this batch, the protected test list, and the commit range. For each commit (`git show <sha>`), it checks:
 
 **BLOCKING**
 - Logic errors, off-by-one, wrong control flow

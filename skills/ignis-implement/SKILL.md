@@ -1,6 +1,6 @@
 ---
 name: ignis-implement
-description: Use in the ignis workflow to have Claude write the real implementation for the current batch of planned steps, one small focused commit per step, making the human-written tests pass without writing or modifying any tests, then stop for review
+description: "Ignis workflow step: Claude implements the current batch of planned steps, one small focused commit per step, making the human-written tests pass without writing or changing any tests, then stops for review. Use only where ignis is already in use: ignis was started earlier in this session, or the project has .ignis/progress.md or an ignis worktree under .claude/worktrees/. Never use it to start ignis."
 ---
 
 # Ignis: Implement
@@ -48,7 +48,7 @@ Spike only: there are no tests yet, so "done" for each step means the plan's don
 Work through the batch's steps in plan order. For each step, use a fresh subagent (Agent tool) so each commit is written with only what it needs. Do **not** give it `isolation: "worktree"` — it must work in this ignis worktree so every commit lands on the one feature branch, in order. Give it:
 
 - The step text from the plan (purpose, files, done-when, requirement IDs)
-- The relevant spec section and signatures
+- The details of the step's requirements (the spec section or detail file the spec's index table links to for each requirement ID), and the signatures
 - The tests that cover this step
 - The list of **protected** test files/names from progress.md
 - These rules, verbatim:

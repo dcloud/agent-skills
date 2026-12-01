@@ -1,6 +1,6 @@
 ---
 name: ignis-walkthrough
-description: Use in the ignis workflow when a batch has been agent-reviewed and the human is ready to review it; walks through the batch commit by commit with diffs, collects accept or change decisions, folds in fixups, and shows range-diffs after revisions
+description: "Ignis workflow step when a batch has been agent-reviewed and the human is ready to review it: walks through the batch commit by commit with diffs, collects accept or change decisions, folds in fixups, and shows range-diffs after revisions. Use only where ignis is already in use: ignis was started earlier in this session, or the project has .ignis/progress.md or an ignis worktree under .claude/worktrees/. Never use it to start ignis."
 ---
 
 # Ignis: Walkthrough (Human Review)

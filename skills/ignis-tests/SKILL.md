@@ -1,6 +1,6 @@
 ---
 name: ignis-tests
-description: Use in the ignis workflow to plan tests for the next batch; Claude records a lean, justified list of test scenarios and writes empty test stubs, the human writes the test bodies, then Claude reviews them for gaps and vacuous assertions
+description: "Ignis workflow step for the next batch's tests: Claude adds placeholder signatures, writes a test brief (each function's contract, its success and failure outcomes, and ranked scenarios) and empty test stubs; the human writes the test bodies; then Claude reviews them for gaps and vacuous assertions. Use only where ignis is already in use: ignis was started earlier in this session, or the project has .ignis/progress.md or an ignis worktree under .claude/worktrees/. Never use it to start ignis. Not for writing or planning tests in other projects."
 ---
 
 # Ignis: Tests
@@ -14,7 +14,7 @@ The human's tests are the spec the agent builds against. This skill proposes wha
 | Claude | Human |
 |--------|-------|
 | Temporary placeholder signatures for the batch's functions | — |
-| Test scenarios, each naming the bug it catches | Keeps, cuts, or adds scenarios |
+| Test brief: contract, success and failure outcomes, scenarios each naming the bug it catches | Reads the brief; resolves unspecified outcomes; keeps, cuts, or adds scenarios |
 | Empty test stubs (name + scenario comment + not-written marker) | **Writes every test body** |
 | Gap review of the finished tests | Decides what to change, and changes it |
 
@@ -46,41 +46,83 @@ Confirm the working tree is clean (`git status --porcelain`). If not, ask the us
 
 ## Step 2: Temporary Placeholder Signatures (tests-first batches)
 
-The human's tests need something to import and call, and they must fail until the real code exists. So for each step, add the signature from the plan with a body that only signals "not implemented", using the language's idiom (`raise NotImplementedError`, `todo!()`, `return error.NotImplemented`, `throw new Error("not implemented")`).
+The human's tests need something to import and call, and they must fail until the implementation exists. So for each step, add the signature from the plan with a body that only signals "not implemented", using the language's idiom (`raise NotImplementedError`, `todo!()`, `return error.NotImplemented`, `throw new Error("not implemented")`).
 
-These are **temporary**. `ignis-implement` replaces every placeholder body with the real implementation. Tell the user so when you add them: "These are placeholders so your tests have something to fail against — Claude implements them in `ignis-implement`."
+Mark each one with a TODO-style comment written as a complete imperative sentence, so it is easy to grep for alongside `TODO` and `FIXME`:
+
+```python
+def load_toml(path: str) -> dict:
+    # PLACEHOLDER: Replace with the implementation in ignis-implement.
+    raise NotImplementedError("load_toml")
+```
+
+These are **temporary**. `ignis-implement` replaces every placeholder body. Tell the user so when you add them: "These are placeholders so your tests have something to fail against. Claude implements them in `ignis-implement`."
 
 Skip this step for spike batches — the code already exists.
 
-## Step 3: Propose Scenarios
+## Step 3: Write the Test Brief
 
-**Deferred scenarios first.** If `.ignis/progress.md` has a `Deferred scenarios` section, show those entries before proposing anything new; they go through Step 4 alongside the new ones. Do not re-propose them as new scenarios.
+The test brief is what the human reads before writing tests: for each function in the batch, what it should do when things go right, what it should do when they go wrong, and which of those cases are worth a test. It is prose for a person, not test code — write it so someone could open it next to their editor and write the tests from it. Use short, complete sentences rather than fragments: "Loading a file that does not exist raises `ConfigNotFound`, and the message names the path" reads better than "missing file → ConfigNotFound". Don't call the coming implementation the "real" one; it is just the implementation.
 
-Read the spec, the plan steps, and the signatures. Then propose scenarios under these rules. **These rules exist because AI-proposed test suites are routinely bloated; follow them strictly.**
+**Deferred scenarios first.** If `.ignis/progress.md` has a `Deferred scenarios` section, list those entries at the top of the brief; they go through Step 4 alongside the new ones. Do not re-propose them as new scenarios.
 
-1. **Every scenario names the bug it catches**, as "fails if …". If you cannot name a plausible bug, drop the scenario.
+Read the plan steps and the signatures, then the spec's requirement index table. Read the details of each requirement the batch's steps name (a section of the spec, or the detail file the table links to); the rest of the spec's details can wait. **Start from those requirement examples** — the typical cases and failure cases the human already agreed to. Those are the expected outcomes; add others only where the signature or contract creates a case the examples don't cover (a branch, a boundary, a resource that can fail).
+
+For each step, the brief has three parts:
+
+1. **Contract** — the signature and one or two sentences on what the function promises: what it returns, what it changes, what it never does.
+2. **Outcomes** — concrete input → result pairs, split into **Succeeds** and **Fails**. For failures, say exactly what the caller sees: which error type, what the message must contain, the exit code, whether partial work is kept. Mark each with its source: a requirement example (`R2`), or `contract` / `boundary` if Claude derived it. If the spec doesn't say what a failure should do, write `unspecified` and flag it — that is a question for the human, not something to guess.
+3. **Scenarios** — which outcomes deserve a test, under the rules below.
+
+**Scenario rules.** These exist because AI-proposed test suites are routinely bloated; follow them strictly.
+
+1. **Every scenario is one summary sentence plus the bug it catches**, as "Fails if …". If you cannot name a plausible bug, drop the scenario.
 2. **Every scenario has an anchor**: a requirement (`R2`), a boundary or branch in the function's contract, or a named risk (I/O, parsing, concurrency, untrusted input). No anchor, no scenario.
 3. **One scenario per equivalence class**, not per value. Several values exercising the same path are one scenario; if the values matter, note "parametrize".
 4. **Ceiling as a design signal**: a typical function gets 1–4 MUST scenarios. If one seems to need more than ~5, do not list them all — say "this function may be doing too much" and suggest a split.
-5. **List what you are not proposing**, one line each, with the reason ("covered by …", "library behavior").
+5. **List what you are not proposing only when a reader would expect a test for it.** One sentence each, with the reason. List the cases that look test-worthy but aren't ("An empty environment needs no test of its own, because the override scenarios already show unrelated keys survive."). Never list anything rule 6 already excludes — the library's own behavior (value types, grammar, encodings), getters, private helpers — because nobody expects those tests. If nothing qualifies, leave NOT PROPOSING out of that step.
 6. **Exclusions** — never propose: tests of language/stdlib/framework/library behavior; trivial getters or constructors; private helpers already exercised through the public API; mock-interaction tests with no behavior behind them; duplicate happy paths.
 7. **Under-propose.** The human can add; pruning a long list is the failure mode this skill exists to prevent. The gap review in Step 6 is the safety net.
+8. **Rank by what a miss would cost.** The human's time writing tests is the scarce resource. Order MUST scenarios so the ones whose bug would do the most damage, or is most likely, come first. Failure paths usually rank high: they are where code most often does something quietly wrong.
 
-Scenarios are prose, not test code. Format:
+Scenarios are grouped as **MUST** (test these), **RECOMMENDED** (worth a test if time allows), and **NOT PROPOSING**.
+
+Format:
 
 ```markdown
-### B1.1 `parse_config(path) -> dict`
+# Test brief: B1 — config loading
+
+## B1.1 `parse_config(path: str) -> dict`
+
+**Contract.** Reads a TOML file and returns its top-level table as a dict.
+It never returns a partial result; any problem raises a `ConfigError`.
+
+**Succeeds**
+- A file containing `[server] port = 8080` returns `{"server": {"port": 8080}}`. (R1)
+- An empty file returns `{}`. (boundary)
+
+**Fails**
+- A path that does not exist raises `ConfigNotFound`, and the message contains the path. (R2)
+- Invalid TOML on line 3 raises `ConfigSyntaxError`, and the message contains `line 3`. (R3)
+- An unreadable file is **unspecified**. Should it raise `ConfigNotFound` or its own error?
+
+**Scenarios**
+
 MUST
-- missing file → raises ConfigNotFound    — fails if it silently returns {} (R2)
-- invalid TOML → error names the line      — fails if error is a generic parse failure (R3)
-WORTH IT
-- empty file → returns {}                  — fails if it raises (boundary)
+1. Loading a missing file raises `ConfigNotFound` naming the path.
+   Fails if the function silently returns `{}`. (R2)
+2. Loading invalid TOML raises `ConfigSyntaxError` naming the line.
+   Fails if the error is a generic parse failure with no location. (R3)
+
+RECOMMENDED
+- Loading a file whose top level is not a table raises `ConfigSyntaxError`.
+  Fails if the function returns a non-dict that callers then index into. (contract)
+
 NOT PROPOSING
-- full TOML grammar coverage: tomllib's job
-- non-.toml extensions: same path as invalid TOML
+- A file with a `.conf` extension needs no test, because the extension is never checked.
 ```
 
-Write this to `.ignis/review/YYYYMMDD-HHmm-<batch>-scenarios.md` and show it.
+Always write the brief to `.ignis/review/YYYYMMDD-HHmm-<batch>-brief.md`, and give the user that path. If the brief is short (one or two functions), also show it in the message. If it is longer, the message gives the path, the number of MUST scenarios per function, and the unspecified outcomes as questions, so the user can answer those before opening the file. Ask about every `unspecified` outcome before writing stubs; the answer goes in that requirement's details in the spec (commit it with the tests in Step 7) as well as the brief.
 
 ## Step 4: Human Prunes — Stop and Wait
 
@@ -158,7 +200,7 @@ Record every test file and test name from this batch in `.ignis/progress.md` und
 
 ## Handoff
 
-- tests-first: "Run `ignis-implement` — Claude replaces the placeholders with real code that passes these tests"
+- tests-first: "Run `ignis-implement` — Claude replaces the placeholders with an implementation that passes these tests"
 - spike: "Run `ignis-review` for B1"
 
 ## Principles
