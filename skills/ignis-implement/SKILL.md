@@ -55,6 +55,7 @@ Work through the batch's steps in plan order. For each step, use a fresh subagen
 
 > - Implement only this step. Touch only the files the plan lists; if another file must change, stop and report why instead of changing it.
 > - Write the full implementation, replacing the placeholder body. Leaving a placeholder, `todo`, or partial body in place is not done.
+> - Keep the doc comment on each signature. If the implementation changes what the function promises, stop and report it instead of rewording the doc comment to match: a contract change is the human's call. Give any new public function, type, or module a short doc comment in the language's own form, matching the project's style: what it promises and what errors a caller can see, in one to three sentences. Private helpers need one only when their purpose is not obvious from the name. Do not narrate the code line by line.
 > - Never write, add, edit, skip, or weaken tests, test helpers, or fixtures. If a test seems wrong, or a needed test seems missing, stop and report it — the human writes tests.
 > - No refactoring of unrelated code. No speculative features, options, or abstractions beyond the signature.
 > - Run the tests. The step is done when its tests pass and no previously passing test fails.

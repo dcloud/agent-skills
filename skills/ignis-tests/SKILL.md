@@ -15,7 +15,7 @@ The human's tests are the spec the agent builds against. This skill proposes wha
 |--------|-------|
 | Temporary placeholder signatures for the batch's functions | — |
 | Test brief: contract, success and failure outcomes, scenarios each naming the bug it catches | Reads the brief; resolves unspecified outcomes; keeps, cuts, or adds scenarios |
-| Empty test stubs (name + scenario comment + not-written marker) | **Writes every test body** |
+| Empty test stubs (name + scenario doc comment + not-written marker) | **Writes every test body** |
 | Gap review of the finished tests | Decides what to change, and changes it |
 
 **Suggesting scenarios is Claude's job; writing tests is not.** **Claude never writes test bodies on its own initiative, and never offers to.** Do not ask "want me to write these?", do not suggest delegating, do not fill in a stub "to get started". If the human explicitly asks Claude to write a specific test, do it — that test is then recorded as agent-written (Step 7).
@@ -48,15 +48,35 @@ Confirm the working tree is clean (`git status --porcelain`). If not, ask the us
 
 The human's tests need something to import and call, and they must fail until the implementation exists. So for each step, add the signature from the plan with a body that only signals "not implemented", using the language's idiom (`raise NotImplementedError`, `todo!()`, `return error.NotImplemented`, `throw new Error("not implemented")`).
 
-Mark each one with a TODO-style comment written as a complete imperative sentence, so it is easy to grep for alongside `TODO` and `FIXME`:
+Give each one a doc comment in the language's own form (a docstring, `///`, `/** */`), matching the project's existing style if it has one. Take it from the brief's **Contract** (Step 3): one or two sentences on what the function promises, plus the errors a caller can see. Keep it that short; it is the contract, not a restatement of the spec.
+
+Mark the body with a TODO-style comment written as a complete imperative sentence, so it is easy to grep for alongside `TODO` and `FIXME`:
 
 ```python
 def load_toml(path: str) -> dict:
+    """Read a TOML file and return its top-level table.
+
+    Raises ConfigNotFound if the file does not exist, and
+    ConfigSyntaxError if it is not valid TOML.
+    """
     # PLACEHOLDER: Replace with the implementation in ignis-implement.
     raise NotImplementedError("load_toml")
 ```
 
-These are **temporary**. `ignis-implement` replaces every placeholder body. Tell the user so when you add them: "These are placeholders so your tests have something to fail against. Claude implements them in `ignis-implement`."
+```rust
+/// Reads a TOML file and returns its top-level table.
+///
+/// Returns `ConfigError::NotFound` if the file does not exist, and
+/// `ConfigError::Syntax` if it is not valid TOML.
+pub fn load_toml(path: &Path) -> Result<Table, ConfigError> {
+    // PLACEHOLDER: Replace with the implementation in ignis-implement.
+    todo!("load_toml")
+}
+```
+
+The bodies are **temporary**; the doc comments are not. `ignis-implement` replaces every placeholder body and keeps the doc comment. Tell the user so when you add them: "These are placeholders so your tests have something to fail against. Claude implements them in `ignis-implement`."
+
+The doc comment and the brief's Contract must say the same thing. If the human changes the contract while pruning (Step 4), update both.
 
 Skip this step for spike batches — the code already exists.
 
@@ -70,7 +90,7 @@ Read the plan steps and the signatures, then the spec's requirement index table.
 
 For each step, the brief has three parts:
 
-1. **Contract** — the signature and one or two sentences on what the function promises: what it returns, what it changes, what it never does.
+1. **Contract** — the signature and one or two sentences on what the function promises: what it returns, what it changes, what it never does. This is the same text as the placeholder's doc comment (Step 2).
 2. **Outcomes** — concrete input → result pairs, split into **Succeeds** and **Fails**. For failures, say exactly what the caller sees: which error type, what the message must contain, the exit code, whether partial work is kept. Mark each with its source: a requirement example (`R2`), or `contract` / `boundary` if Claude derived it. If the spec doesn't say what a failure should do, write `unspecified` and flag it — that is a question for the human, not something to guess.
 3. **Scenarios** — which outcomes deserve a test, under the rules below.
 
@@ -131,29 +151,32 @@ Ask the user to keep, cut, or add scenarios. **Stop here and wait for their answ
 Then write **test stubs** for the kept scenarios, and nothing more. A test stub is:
 
 - A test whose name describes the behavior ("missing file raises ConfigNotFound")
-- A comment with the scenario and its "fails if …" line
+- A doc comment with the scenario sentence and its "Fails if …" line from the brief, with the anchor. Use the language's doc-comment form for tests; where tests cannot take one (Zig `test` blocks), use an ordinary comment above the body. It stays when the human writes the body, so the test says what it guards without the brief open.
 - A body that is **only** an explicit not-written marker, so an unwritten test can never pass silently:
 
 ```python
 def test_missing_file_raises_config_not_found():
-    # Scenario: missing file → raises ConfigNotFound
-    # Fails if: it silently returns {} (R2)
+    """Loading a missing file raises ConfigNotFound naming the path.
+
+    Fails if the function silently returns {}. (R2)
+    """
     pytest.fail("not written yet — human writes this test")
 ```
 
 ```rust
+/// Loading a missing file returns `ConfigError::NotFound` naming the path.
+///
+/// Fails if the function silently returns an empty table. (R2)
 #[test]
 fn missing_file_raises_config_not_found() {
-    // Scenario: missing file → raises ConfigNotFound
-    // Fails if: it silently returns {} (R2)
     todo!("not written yet — human writes this test");
 }
 ```
 
 ```zig
 test "missing file raises ConfigNotFound" {
-    // Scenario: missing file → raises ConfigNotFound
-    // Fails if: it silently returns {} (R2)
+    // Loading a missing file returns error.ConfigNotFound naming the path.
+    // Fails if the function silently returns an empty table. (R2)
     return error.SkipZigTest; // not written yet — human writes this test
 }
 ```

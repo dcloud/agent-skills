@@ -63,7 +63,7 @@ Wait for the answer. Do not batch questions across commits.
 
 If `.ignis/review/<batch>-discovered.md` has entries, present them now, one line each with where they were found and who found them (implement / review). For each, the human chooses:
 
-- **Add now** → Claude writes an empty test stub (name, scenario comment, not-written marker — same shape as `ignis-tests` Step 4). The human writes the body.
+- **Add now** → Claude writes an empty test stub (name, scenario doc comment, not-written marker — same shape as `ignis-tests` Step 4). The human writes the body.
 - **Defer** → moved to the `Deferred scenarios` section of `.ignis/progress.md`; the next batch's `ignis-tests` shows it first
 - **Cut** → removed
 

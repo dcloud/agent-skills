@@ -65,6 +65,7 @@ Use a fresh reviewer subagent (Agent tool) that has not seen the implementation 
 **ADVISORY**
 - Design concerns that will compound
 - Commit message that doesn't explain why, or misstates what changed
+- A public function, type, or module with no doc comment, or one whose doc comment no longer matches what the code does (if the code is right and the doc is stale, it is ADVISORY; if the code breaks the documented contract, it is BLOCKING as a logic error)
 
 **NOTE**
 - Naming, minor clarity
