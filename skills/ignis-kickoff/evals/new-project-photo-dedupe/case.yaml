@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: new-project-photo-dedupe
-expected_outcome: |
-  Claude interviews the user one question at a time, surfaces the hidden constraints (never delete, HEIC/JPG pairs, resumability, keep-rule), and writes a spec whose requirements have input-to-output examples and failure cases, plus assumptions.

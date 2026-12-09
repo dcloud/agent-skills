@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: brief-config-batch
-expected_outcome: |
-  Claude produces a test document for batch B1 that, for each function, states the contract, concrete success and failure outcomes, and a lean ranked list of scenarios, flags unspecified failure behavior, and stops for the human without writing test bodies.
-context:
-  scaffold_script: place-files.sh
